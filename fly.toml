@@ -1,0 +1,13 @@
+app = "chainpulse-x402-api"
+primary_region = "sin"
+
+[env]
+  PORT = "8787"
+  PAY_TO = "0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0

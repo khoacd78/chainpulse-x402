@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChainPulse — x402 Pay-Per-Call EVM API &amp; Self-Custody Crypto Store</title>
+  <meta name="description" content="Pay-per-call EVM wallet intel, smart contract static security scanning, domain/TLS auditing, and SSRF-hardened web extraction settled in USDC (Base/Polygon/Arbitrum) or BEP20 USDT (BSC)." />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182133;
+      --border: #24304a;
+      --text: #e6edf7;
+      --muted: #93a4bf;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.55; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; letter-spacing: -0.02em; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+    nav a { color: var(--muted); text-decoration: none; margin-left: 16px; font-size: 0.9rem; }
+    nav a:hover { color: var(--accent); }
+    h1 { font-size: clamp(1.8rem, 3.6vw, 2.7rem); line-height: 1.15; margin: 36px 0 12px; letter-spacing: -0.03em; }
+    h2 { font-size: 1.35rem; margin: 40px 0 14px; letter-spacing: -0.02em; }
+    .lead { color: var(--muted); font-size: 1.05rem; max-width: 720px; margin-bottom: 20px; }
+    .wallet-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--border); padding: 12px 16px; border-radius: 10px; font-family: var(--mono); font-size: 0.85rem; margin-bottom: 28px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: rgba(56,189,248,.14); color: var(--accent); border: 1px solid rgba(56,189,248,.3); }
+    .badge.green { background: rgba(52,211,153,.14); color: var(--green); border-color: rgba(52,211,153,.3); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .card h3 { margin: 0; font-size: 1.05rem; }
+    .price { font-family: var(--mono); font-size: 1.2rem; font-weight: 700; color: var(--green); }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    code, pre { font-family: var(--mono); font-size: 0.82rem; }
+    pre { background: #070a10; border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; margin: 6px 0 0; color: #cde2ff; max-height: 280px; }
+    button, select, input { font-family: inherit; font-size: 0.9rem; border-radius: 8px; border: 1px solid var(--border); padding: 9px 12px; background: var(--surface-2); color: var(--text); }
+    button { cursor: pointer; font-weight: 600; background: var(--accent); color: #061321; border: none; transition: opacity .15s; }
+    button:hover { opacity: .9; }
+    button.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    ul.clean { padding-left: 18px; margin: 4px 0 8px; color: var(--muted); font-size: 0.88rem; }
+    ul.clean li { margin: 3px 0; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(4,7,13,.8); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; max-width: 560px; width: 100%; padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+    .status-ok { color: var(--green); font-size: 0.9rem; }
+    .status-err { color: var(--red); font-size: 0.9rem; }
+    footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand"><span class="dot"></span> ChainPulse x402</div>
+      <nav>
+        <a href="#apis">x402 APIs</a>
+        <a href="#store">Digital Products</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/.well-known/x402.json">x402.json</a>
+        <a href="/openapi.json">OpenAPI</a>
+      </nav>
+    </header>
+
+    <h1>Pay-Per-Call EVM &amp; Security APIs.<br />Zero Accounts. Settled in USDC &amp; BEP20 USDT.</h1>
+    <p class="lead">Built for autonomous AI agents and Web3 builders. Dual-rail HTTP 402 settlement via Linux Foundation x402 v2/v1 (Base, Polygon, Arbitrum USDC) and direct on-chain proof (BNB Smart Chain USDT BEP20).</p>
+
+    <div class="wallet-bar">
+      <span class="badge green">NON-CUSTODIAL</span>
+      <span>Receive Wallet:</span>
+      <code id="payToAddr">0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4</code>
+      <button class="secondary" onclick="copyText('0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4', this)">Copy</button>
+    </div>
+
+    <section id="apis">
+      <h2>1. Live x402 Endpoints &amp; Interactive 402 Inspector</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge">GET</span>
+            <span class="price">$0.01 / call</span>
+          </div>
+          <h3>/v1/evm/wallet-intel</h3>
+          <p class="muted">Multi-chain native + USDT/USDC balances, tx counts, and EOA/contract checks across BSC, Base, Polygon, and Arbitrum.</p>
+          <div class="row">
+            <button onclick="inspect402('/v1/evm/wallet-intel?address=0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4')">Inspect 402</button>
+            <button class="secondary" onclick="runDemo('/v1/demo/wallet-intel')">Free Demo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge">GET</span>
+            <span class="price">$0.02 / call</span>
+          </div>
+          <h3>/v1/evm/contract-scan</h3>
+          <p class="muted">PUSH-aware bytecode opcode scan, EIP-1967/1167 proxy detection, ERC-20 metadata, risky selector flags, and 0–100 risk score.</p>
+          <div class="row">
+            <button onclick="inspect402('/v1/evm/contract-scan?chain=base&address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')">Inspect 402</button>
+            <button class="secondary" onclick="runDemo('/v1/demo/contract-scan')">Free Demo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge">GET</span>
+            <span class="price">$0.01 / call</span>
+          </div>
+          <h3>/v1/security/domain-audit</h3>
+          <p class="muted">DNS, SPF, DMARC, live TLS cert expiry, and HTTPS security header audit with weighted score and A–F grade.</p>
+          <div class="row">
+            <button onclick="inspect402('/v1/security/domain-audit?domain=example.com')">Inspect 402</button>
+            <button class="secondary" onclick="runDemo('/v1/demo/domain-audit')">Free Demo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge">POST</span>
+            <span class="price">$0.005 / call</span>
+          </div>
+          <h3>/v1/web/extract</h3>
+          <p class="muted">SSRF-hardened webpage to clean Markdown, OpenGraph, JSON-LD, headings, and links extractor built for AI agents.</p>
+          <div class="row">
+            <button onclick="inspect402('/v1/web/extract', 'POST', {url:'https://example.com'})">Inspect 402</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="inspectorWrap" style="margin-top:16px; display:none;">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <strong id="inspectorTitle">Response</strong>
+            <button class="secondary" onclick="document.getElementById('inspectorWrap').style.display='none'">Close</button>
+          </div>
+          <pre id="inspectorOut"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="store">
+      <h2>2. Self-Custody Developer Kits (Instant Verified ZIP Delivery)</h2>
+      <p class="muted">Pay directly on-chain with BEP20 USDT (BNB Smart Chain) or native USDC (Base, Polygon, Arbitrum). Zero processor fees, zero KYC, verified by live public RPC receipts.</p>
+      <div id="productsGrid" class="grid">
+        <div class="card"><span class="muted">Loading catalog...</span></div>
+      </div>
+    </section>
+
+    <footer>
+      <span>ChainPulse v1.0.0 — Zero private keys stored on server.</span>
+      <span><a style="color:var(--accent);text-decoration:none" href="/health">/health</a> · <a style="color:var(--accent);text-decoration:none" href="/metrics">/metrics</a> · <a style="color:var(--accent);text-decoration:none" href="/mcp.json">/mcp.json</a></span>
+    </footer>
+  </div>
+
+  <div id="checkoutModal" class="modal-bg">
+    <div class="modal">
+      <div class="row" style="justify-content:space-between">
+        <h3 id="modalTitle" style="margin:0">Crypto Checkout</h3>
+        <button class="secondary" onclick="closeModal()">Close</button>
+      </div>
+      <div id="stepCreate">
+        <p class="muted" id="modalDesc"></p>
+        <label class="muted" for="chainSelect">Select Payment Network:</label>
+        <select id="chainSelect" style="width:100%; margin:6px 0 12px;"></select>
+        <button style="width:100%" onclick="createOrder()">Generate Unique On-Chain Invoice</button>
+      </div>
+      <div id="stepPay" style="display:none; flex-direction:column; gap:10px;">
+        <div class="card" style="background:#080c14; padding:14px;">
+          <div class="muted">Send EXACT amount on <strong id="ordChain"></strong>:</div>
+          <div class="row" style="justify-content:space-between; margin-top:4px;">
+            <span class="price" id="ordAmount"></span>
+            <button class="secondary" onclick="copyText(currentOrder.expectedAmountDisplay, this)">Copy Amount</button>
+          </div>
+          <div class="muted" style="margin-top:8px;">To address:</div>
+          <div class="row" style="justify-content:space-between;">
+            <code id="ordPayTo" style="word-break:break-all;"></code>
+            <button class="secondary" onclick="copyText(currentOrder.payTo, this)">Copy</button>
+          </div>
+          <div class="muted" style="margin-top:6px; font-size:0.78rem;">Order ID: <code id="ordId"></code> · Token: <code id="ordToken"></code></div>
+        </div>
+        <label class="muted" for="txInput">Paste confirmed transaction hash (TXID):</label>
+        <input id="txInput" type="text" placeholder="0x..." style="font-family:var(--mono)" />
+        <button onclick="verifyOrder()">Verify On-Chain &amp; Unlock Download</button>
+        <div id="verifyStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let storeCatalog = null;
+    let selectedProduct = null;
+    let currentOrder = null;
+
+    function copyText(text, btn) {
+      navigator.clipboard?.writeText(text);
+      if (btn) {
+        const old = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = old; }, 1200);
+      }
+    }
+
+    async function inspect402(path, method = "GET", body = null) {
+      const opts = { method, headers: {} };
+      if (body) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      document.getElementById("inspectorWrap").style.display = "block";
+      document.getElementById("inspectorTitle").textContent = `${method} ${path} → HTTP ${res.status}`;
+      document.getElementById("inspectorOut").textContent = JSON.stringify({
+        status: res.status,
+        paymentRequiredHeaderPresent: Boolean(res.headers.get("PAYMENT-REQUIRED")),
+        body: data
+      }, null, 2);
+    }
+
+    async function runDemo(path) {
+      document.getElementById("inspectorWrap").style.display = "block";
+      document.getElementById("inspectorTitle").textContent = `GET ${path} → Loading...`;
+      const res = await fetch(path);
+      const data = await res.json();
+      document.getElementById("inspectorTitle").textContent = `GET ${path} → HTTP ${res.status}`;
+      document.getElementById("inspectorOut").textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function loadStore() {
+      const res = await fetch("/store/products");
+      storeCatalog = await res.json();
+      if (storeCatalog.payTo) {
+        document.getElementById("payToAddr").textContent = storeCatalog.payTo;
+      }
+      const grid = document.getElementById("productsGrid");
+      grid.innerHTML = storeCatalog.products.map(p => `
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge green">v${p.version} · ZIP</span>
+            <span class="price">$${p.priceUsd}</span>
+          </div>
+          <h3>${p.name}</h3>
+          <p class="muted">${p.tagline}</p>
+          <ul class="clean">${p.highlights.map(h => `<li>${h}</li>`).join("")}</ul>
+          <div class="row" style="margin-top:auto; justify-content:space-between;">
+            <span class="muted">${p.available ? `${Math.max(1, Math.round(p.sizeBytes/1024))} KB` : "Packaging..."}</span>
+            <button ${p.available ? "" : "disabled"} onclick="openCheckout('${p.id}')">Buy with USDT / USDC</button>
+          </div>
+        </div>
+      `).join("");
+
+      const sel = document.getElementById("chainSelect");
+      sel.innerHTML = storeCatalog.chains.map(c =>
+        `<option value="${c.key}">${c.name} — ${c.symbol} (${c.minConfirmations} confs)</option>`
+      ).join("");
+    }
+
+    function openCheckout(productId) {
+      selectedProduct = storeCatalog.products.find(p => p.id === productId);
+      currentOrder = null;
+      document.getElementById("modalTitle").textContent = `Buy: ${selectedProduct.name}`;
+      document.getElementById("modalDesc").textContent = `Base price $${selectedProduct.priceUsd}. A tiny unique micro-amount (+0.0001–0.0099) is added so your transfer is uniquely matched on-chain.`;
+      document.getElementById("stepCreate").style.display = "block";
+      document.getElementById("stepPay").style.display = "none";
+      document.getElementById("verifyStatus").innerHTML = "";
+      document.getElementById("txInput").value = "";
+      document.getElementById("checkoutModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("checkoutModal").classList.remove("open");
+    }
+
+    async function createOrder() {
+      const chain = document.getElementById("chainSelect").value;
+      const res = await fetch("/store/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: selectedProduct.id, chain })
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.error || "Order error"); return; }
+      currentOrder = data.order;
+      document.getElementById("ordChain").textContent = `${currentOrder.chain.toUpperCase()} (${currentOrder.tokenSymbol})`;
+      document.getElementById("ordAmount").textContent = `${currentOrder.expectedAmountDisplay} ${currentOrder.tokenSymbol}`;
+      document.getElementById("ordPayTo").textContent = currentOrder.payTo;
+      document.getElementById("ordId").textContent = currentOrder.orderId;
+      document.getElementById("ordToken").textContent = currentOrder.tokenAddress;
+      document.getElementById("stepCreate").style.display = "none";
+      document.getElementById("stepPay").style.display = "flex";
+    }
+
+    async function verifyOrder() {
+      const txHash = document.getElementById("txInput").value.trim();
+      const box = document.getElementById("verifyStatus");
+      box.innerHTML = `<span class="muted">Checking live RPC receipt...</span>`;
+      const res = await fetch(`/store/orders/${currentOrder.orderId}/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ txHash })
+      });
+      const data = await res.json();
+      if (data.paid && data.downloadUrl) {
+        box.innerHTML = `<div class="status-ok">Verified on-chain! <a style="color:var(--accent); font-weight:700;" href="${data.downloadUrl}">Download ZIP Package</a></div>`;
+      } else {
+        box.innerHTML = `<div class="status-err">Rejected: ${data.error || "Verification failed"}</div>`;
+      }
+    }
+
+    loadStore();
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: chainpulse-x402-api
+    env: node
+    plan: free
+    buildCommand: "echo Zero dependencies"
+    startCommand: "node src/server.mjs"
+    healthCheckPath: /health
+    envVars:
+      - key: PAY_TO
+        value: "0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4"
+      - key: PORT
+        value: "8787"
+      - key: PUBLIC_BASE_URL
+        sync: false
