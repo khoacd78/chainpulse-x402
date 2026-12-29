@@ -21,11 +21,16 @@ import { rpcCall, verifyOnchainErc20Transfer } from "./evmRpc.mjs";
 import { scanEvmContract } from "./services/contractScan.mjs";
 import { auditDomain } from "./services/domainIntel.mjs";
 import { inspectEvmWallet } from "./services/evmIntel.mjs";
+import { getEvmGasOracle } from "./services/gasOracle.mjs";
+import { auditSeoAndAiReadiness } from "./services/seoAudit.mjs";
+import { inspectEvmTx } from "./services/txIntel.mjs";
 import { extractWebContent } from "./services/webExtract.mjs";
+import { handleMcpJsonRpc } from "./mcp.mjs";
 import { createStore } from "./store.mjs";
 import { buildPaymentRequirements, handleX402Payment } from "./x402.mjs";
 
 const MAX_JSON_BODY = 64 * 1024;
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b0f17"/><circle cx="32" cy="32" r="20" fill="none" stroke="#38bdf8" stroke-width="5"/><path d="M18 33h8l4-10 6 18 4-8h6" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 function sendJson(res, status, data, extraHeaders = {}) {
   const body = JSON.stringify(data, null, 2);
@@ -82,11 +87,13 @@ function resolveEffectiveBase(req, configuredBase) {
 }
 
 function buildLlmsTxt(baseUrl, payTo) {
-  return `# ChainPulse x402 API & Crypto Digital Storefront
+  return `# ChainPulse x402 API & Crypto Digital Storefront (v1.1.0)
 
-> Pay-per-call EVM intelligence, smart contract static security scanning, domain/TLS auditing, and SSRF-hardened web extraction for AI agents. Settled in USDC (Base, Polygon, Arbitrum via x402 v2/v1) or direct BEP20 USDT (BNB Smart Chain).
+> Pay-per-call EVM intelligence, gas fee oracle, transaction decoder, smart contract static security scanning, domain/TLS auditing, SEO/AI-readiness checks, and SSRF-hardened web extraction for AI agents. Settled in USDC (Base, Polygon, Arbitrum via x402 v2/v1) or direct BEP20 USDT (BNB Smart Chain).
 
 - Base URL: ${baseUrl}
+- Remote MCP Server (Streamable HTTP): ${baseUrl}/mcp
+- Official GitHub: https://github.com/khoacd78/chainpulse-x402
 - Pay-To Wallet (receive-only): ${payTo}
 - Protocol: x402 v2 (\`PAYMENT-REQUIRED\`, \`PAYMENT-SIGNATURE\`, \`PAYMENT-RESPONSE\`) + v1 compat + \`X-ONCHAIN-TX\` direct proof
 - Machine Discovery:
@@ -94,18 +101,23 @@ function buildLlmsTxt(baseUrl, payTo) {
   - ${baseUrl}/.well-known/x402.json
   - ${baseUrl}/.well-known/mcp.json
   - ${baseUrl}/.well-known/agent.json
+  - ${baseUrl}/.well-known/ai-catalog.json
   - ${baseUrl}/openapi.json
   - ${baseUrl}/mcp.json
 
 ## Paid Endpoints (Verify -> Execute -> Settle: errors are never charged)
 - \`GET ${baseUrl}/v1/evm/wallet-intel?address=0x...\` — $0.01 USDC/USDT per call
 - \`GET ${baseUrl}/v1/evm/contract-scan?chain=base&address=0x...\` — $0.02 USDC/USDT per call
+- \`GET ${baseUrl}/v1/evm/gas-oracle?chains=bsc,base,polygon,arbitrum\` — $0.005 USDC/USDT per call
+- \`GET ${baseUrl}/v1/evm/tx-intel?chain=base&tx=0x...\` — $0.01 USDC/USDT per call
 - \`GET ${baseUrl}/v1/security/domain-audit?domain=example.com\` — $0.01 USDC/USDT per call
-- \`POST ${baseUrl}/v1/web/extract\` (\`{"url":"https://example.com"}\`) — $0.005 USDC/USDT per call
+- \`GET ${baseUrl}/v1/web/extract?url=https://example.com\` (or \`POST\` JSON) — $0.005 USDC/USDT per call
+- \`GET ${baseUrl}/v1/web/seo-audit?url=https://example.com\` — $0.005 USDC/USDT per call
 
 ## Free Preview Endpoints (Bounded Demos)
 - \`GET ${baseUrl}/v1/demo/wallet-intel\`
 - \`GET ${baseUrl}/v1/demo/contract-scan\`
+- \`GET ${baseUrl}/v1/demo/gas-oracle\`
 - \`GET ${baseUrl}/v1/demo/domain-audit\`
 
 ## Digital Products (Self-Custody On-Chain Checkout)
@@ -120,12 +132,13 @@ function buildWellKnownX402(baseUrl, payTo) {
     x402Version: 2,
     provider: {
       name: "ChainPulse",
-      description: "Pay-per-call EVM, smart contract security, domain audit, and web extraction APIs for AI agents.",
+      description: "Pay-per-call EVM, gas oracle, tx decoder, smart contract security, domain audit, SEO/AI-readiness, and web extraction APIs for AI agents.",
       payTo,
       website: baseUrl,
       docs: `${baseUrl}/llms.txt`,
       openapi: `${baseUrl}/openapi.json`,
       mcp: `${baseUrl}/.well-known/mcp.json`,
+      mcpEndpoint: `${baseUrl}/mcp`,
       agentCard: `${baseUrl}/.well-known/agent.json`,
     },
     networks: Object.values(CHAINS).map((c) => ({
@@ -169,8 +182,12 @@ function buildOpenApi(baseUrl, payTo) {
     openapi: "3.1.0",
     info: {
       title: "ChainPulse x402 API & Storefront",
-      version: "1.0.0",
-      description: "Dual-rail x402 v2/v1 USDC (Base/Polygon/Arbitrum) and direct BEP20 USDT (BSC) micro-APIs. Verify -> Execute -> Settle: callers are never charged on errors.",
+      version: "1.1.0",
+      description: "Dual-rail x402 v2/v1 USDC (Base/Polygon/Arbitrum) and direct BEP20 USDT (BSC) micro-APIs with Remote MCP server (/mcp). Verify -> Execute -> Settle: callers are never charged on errors.",
+      contact: {
+        name: "ChainPulse Support",
+        url: "https://github.com/khoacd78/chainpulse-x402/issues",
+      },
     },
     servers: [{ url: baseUrl }],
     paths: {
@@ -194,6 +211,25 @@ function buildOpenApi(baseUrl, payTo) {
           responses: { 200: { description: "Contract scan report" }, 402: { description: "x402 Payment Required" } },
         },
       },
+      "/v1/evm/gas-oracle": {
+        get: {
+          summary: "Multi-chain EVM gas fee oracle with USD estimates ($0.005)",
+          "x-payment-info": xPay(PAID_ROUTES["GET /v1/evm/gas-oracle"].priceUsd),
+          parameters: [{ name: "chains", in: "query", required: false, schema: { type: "string", example: "bsc,base,polygon,arbitrum" } }],
+          responses: { 200: { description: "Gas oracle report" }, 402: { description: "x402 Payment Required" } },
+        },
+      },
+      "/v1/evm/tx-intel": {
+        get: {
+          summary: "EVM transaction receipt & ERC-20 event decoder ($0.01)",
+          "x-payment-info": xPay(PAID_ROUTES["GET /v1/evm/tx-intel"].priceUsd),
+          parameters: [
+            { name: "chain", in: "query", required: false, schema: { type: "string", enum: ["bsc", "base", "polygon", "arbitrum"] } },
+            { name: "tx", in: "query", required: true, schema: { type: "string" } },
+          ],
+          responses: { 200: { description: "Decoded transaction report" }, 402: { description: "x402 Payment Required" } },
+        },
+      },
       "/v1/security/domain-audit": {
         get: {
           summary: "Domain DNS/SPF/DMARC/TLS/HTTPS header audit ($0.01)",
@@ -203,14 +239,28 @@ function buildOpenApi(baseUrl, payTo) {
         },
       },
       "/v1/web/extract": {
+        get: {
+          summary: "SSRF-hardened webpage to Markdown extractor - GET ($0.005)",
+          "x-payment-info": xPay(PAID_ROUTES["GET /v1/web/extract"].priceUsd),
+          parameters: [{ name: "url", in: "query", required: true, schema: { type: "string" } }],
+          responses: { 200: { description: "Extracted Markdown and metadata" }, 402: { description: "x402 Payment Required" } },
+        },
         post: {
-          summary: "SSRF-hardened webpage to Markdown extractor ($0.005)",
+          summary: "SSRF-hardened webpage to Markdown extractor - POST ($0.005)",
           "x-payment-info": xPay(PAID_ROUTES["POST /v1/web/extract"].priceUsd),
           requestBody: {
             required: true,
             content: { "application/json": { schema: { type: "object", properties: { url: { type: "string" } }, required: ["url"] } } },
           },
           responses: { 200: { description: "Extracted Markdown and metadata" }, 402: { description: "x402 Payment Required" } },
+        },
+      },
+      "/v1/web/seo-audit": {
+        get: {
+          summary: "SEO & AI-readiness (robots/sitemap/llms.txt) audit ($0.005)",
+          "x-payment-info": xPay(PAID_ROUTES["GET /v1/web/seo-audit"].priceUsd),
+          parameters: [{ name: "url", in: "query", required: true, schema: { type: "string" } }],
+          responses: { 200: { description: "SEO & AI-readiness audit" }, 402: { description: "x402 Payment Required" } },
         },
       },
     },
@@ -220,10 +270,14 @@ function buildOpenApi(baseUrl, payTo) {
 function buildMcpSchema(baseUrl) {
   return {
     name: "chainpulse-x402",
-    version: "1.0.0",
-    transport: "http-x402",
+    version: "1.1.0",
+    transport: "streamable-http",
+    endpoint: `${baseUrl}/mcp`,
     discovery: `${baseUrl}/.well-known/x402.json`,
     tools: [
+      { name: "chainpulse_demo_wallet_intel", description: "Free live preview for the ChainPulse receive wallet.", endpoint: `GET ${baseUrl}/v1/demo/wallet-intel` },
+      { name: "chainpulse_demo_contract_scan", description: "Free live scan of official Base USDC FiatTokenProxy.", endpoint: `GET ${baseUrl}/v1/demo/contract-scan` },
+      { name: "chainpulse_demo_gas_oracle", description: "Free live multi-chain EVM gas snapshot.", endpoint: `GET ${baseUrl}/v1/demo/gas-oracle` },
       {
         name: "evm_wallet_intel",
         description: "Inspect an EVM address across BSC, Base, Polygon, and Arbitrum ($0.01 via x402).",
@@ -241,6 +295,22 @@ function buildMcpSchema(baseUrl) {
         },
       },
       {
+        name: "evm_gas_oracle",
+        description: "Live gas fees and USD costs across BSC, Base, Polygon, and Arbitrum ($0.005 via x402).",
+        endpoint: `GET ${baseUrl}/v1/evm/gas-oracle`,
+        inputSchema: { type: "object", properties: { chains: { type: "string" } } },
+      },
+      {
+        name: "evm_tx_intel",
+        description: "Decode an EVM transaction receipt and ERC-20 Transfer/Approval events ($0.01 via x402).",
+        endpoint: `GET ${baseUrl}/v1/evm/tx-intel`,
+        inputSchema: {
+          type: "object",
+          properties: { chain: { type: "string", enum: ["bsc", "base", "polygon", "arbitrum"] }, tx: { type: "string" } },
+          required: ["tx"],
+        },
+      },
+      {
         name: "domain_security_audit",
         description: "Audit a public domain for DNS, SPF, DMARC, TLS expiry, and security headers ($0.01 via x402).",
         endpoint: `GET ${baseUrl}/v1/security/domain-audit`,
@@ -249,7 +319,13 @@ function buildMcpSchema(baseUrl) {
       {
         name: "web_extract_markdown",
         description: "Extract clean Markdown and metadata from a public URL with SSRF protection ($0.005 via x402).",
-        endpoint: `POST ${baseUrl}/v1/web/extract`,
+        endpoint: `GET ${baseUrl}/v1/web/extract`,
+        inputSchema: { type: "object", properties: { url: { type: "string" } }, required: ["url"] },
+      },
+      {
+        name: "web_seo_audit",
+        description: "Audit a public URL for SEO & AI-readiness including llms.txt ($0.005 via x402).",
+        endpoint: `GET ${baseUrl}/v1/web/seo-audit`,
         inputSchema: { type: "object", properties: { url: { type: "string" } }, required: ["url"] },
       },
     ],
@@ -260,11 +336,12 @@ function buildAgentCard(baseUrl, payTo) {
   return {
     protocolVersion: "1.0",
     name: "ChainPulse x402",
-    description: "Pay-per-call EVM wallet intelligence, smart contract static security scanning, domain/TLS auditing, and SSRF-hardened web extraction settled in USDC (Base/Polygon/Arbitrum) or BEP20 USDT (BSC).",
+    description: "Pay-per-call EVM wallet intelligence, gas oracle, tx decoder, smart contract static security scanning, domain/TLS auditing, SEO/AI-readiness checks, and SSRF-hardened web extraction settled in USDC (Base/Polygon/Arbitrum) or BEP20 USDT (BSC).",
     url: baseUrl,
-    version: "1.0.0",
+    version: "1.1.0",
     provider: { organization: "ChainPulse", url: baseUrl },
     documentationUrl: `${baseUrl}/llms.txt`,
+    mcpEndpoint: `${baseUrl}/mcp`,
     capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false },
     payments: {
       protocol: "x402",
@@ -276,8 +353,31 @@ function buildAgentCard(baseUrl, payTo) {
     skills: [
       { id: "evm-wallet-intel", name: "Multi-Chain EVM Wallet Intel", description: "Native + USDT/USDC balances, tx counts, and EOA/contract checks across BSC, Base, Polygon, Arbitrum ($0.01).", tags: ["evm", "crypto", "wallet", "x402"] },
       { id: "evm-contract-scan", name: "EVM Contract Security Scan", description: "PUSH-aware bytecode opcode scan, proxy detection (EIP-1967, ZeppelinOS, EIP-1167), and ERC-20 selector risk score ($0.02).", tags: ["security", "smart-contract", "evm", "x402"] },
+      { id: "evm-gas-oracle", name: "Multi-Chain EVM Gas Oracle", description: "Real-time gas prices and USD fee estimates across BSC, Base, Polygon, and Arbitrum ($0.005).", tags: ["evm", "gas", "oracle", "x402"] },
+      { id: "evm-tx-intel", name: "EVM Transaction Decoder", description: "Transaction receipt, confirmations, gas fee, and ERC-20 Transfer/Approval decoder ($0.01).", tags: ["evm", "transaction", "erc20", "x402"] },
       { id: "domain-security-audit", name: "Domain DNS/TLS/Header Audit", description: "DNS, SPF, DMARC, TLS cert expiry, and HTTPS security header audit with A-F grade ($0.01).", tags: ["security", "dns", "tls", "x402"] },
       { id: "web-extract-markdown", name: "SSRF-Hardened Web Extractor", description: "Clean HTML-to-Markdown, OpenGraph, JSON-LD, headings, and links extraction ($0.005).", tags: ["scraping", "markdown", "web", "x402"] },
+      { id: "web-seo-audit", name: "SEO & AI-Readiness Audit", description: "Audit robots.txt, sitemap.xml, llms.txt, OpenGraph, canonical, JSON-LD, and headings ($0.005).", tags: ["seo", "llms-txt", "web", "x402"] },
+    ],
+  };
+}
+
+function buildAiCatalog(baseUrl, payTo) {
+  return {
+    name: "ChainPulse x402 API",
+    version: "1.1.0",
+    origin: baseUrl,
+    mcp: `${baseUrl}/mcp`,
+    x402: `${baseUrl}/.well-known/x402.json`,
+    llms: `${baseUrl}/llms.txt`,
+    payTo,
+    buyerQueries: [
+      "check EVM wallet USDT USDC balance across BSC Base Polygon Arbitrum",
+      "scan ERC-20 smart contract bytecode for honeypot proxy owner mint risk",
+      "compare cheapest EVM gas fees in USD across Base Polygon Arbitrum BSC",
+      "decode EVM transaction hash ERC-20 Transfer and Approval events",
+      "audit domain DNS SPF DMARC TLS certificate expiry and HTTPS headers",
+      "extract clean markdown from URL or audit llms.txt SEO AI readiness",
     ],
   };
 }
@@ -329,13 +429,30 @@ export function createAppServer({
         return;
       }
 
+      if (method === "GET" && (pathname === "/favicon.svg" || pathname === "/favicon.ico")) {
+        sendText(res, 200, FAVICON_SVG, "image/svg+xml");
+        return;
+      }
+      if (method === "GET" && pathname === "/robots.txt") {
+        sendText(res, 200, `User-agent: *\nAllow: /\nSitemap: ${effectiveBase}/sitemap.xml\n# LLM index: ${effectiveBase}/llms.txt\n`, "text/plain; charset=utf-8");
+        return;
+      }
+      if (method === "GET" && pathname === "/sitemap.xml") {
+        const urls = ["/", "/llms.txt", "/openapi.json", "/.well-known/x402.json", "/.well-known/mcp.json", "/.well-known/agent.json", "/.well-known/ai-catalog.json", "/mcp"];
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${effectiveBase}${u}</loc></url>`).join("\n")}\n</urlset>\n`;
+        sendText(res, 200, xml, "application/xml; charset=utf-8");
+        return;
+      }
+
       if (method === "GET" && pathname === "/health") {
         sendJson(res, 200, {
           ok: true,
           service: "chainpulse-x402-api",
-          version: "1.0.0",
+          version: "1.1.0",
           payTo,
           chains: Object.keys(CHAINS),
+          mcpEndpoint: `${effectiveBase}/mcp`,
+          paidEndpointsCount: 7,
           timestamp: new Date().toISOString(),
         });
         return;
@@ -364,6 +481,43 @@ export function createAppServer({
         sendJson(res, 200, buildAgentCard(effectiveBase, payTo));
         return;
       }
+      if (method === "GET" && pathname === "/.well-known/ai-catalog.json") {
+        sendJson(res, 200, buildAiCatalog(effectiveBase, payTo));
+        return;
+      }
+      if (method === "GET" && pathname === "/mcp") {
+        sendJson(res, 200, buildMcpSchema(effectiveBase));
+        return;
+      }
+      if (method === "POST" && pathname === "/mcp") {
+        const rpcReq = await readJsonBody(req);
+        const mcpRes = await handleMcpJsonRpc({
+          rpcReq,
+          baseUrl: effectiveBase,
+          payTo,
+          demoHandlers: {
+            chainpulse_demo_wallet_intel: async () => {
+              await store.recordMetric("demoCalls", 1);
+              return inspectEvmWallet(payTo, { rpcFn });
+            },
+            chainpulse_demo_contract_scan: async () => {
+              await store.recordMetric("demoCalls", 1);
+              return scanEvmContract({ chain: "base", address: CHAINS.base.token, rpcFn });
+            },
+            chainpulse_demo_gas_oracle: async () => {
+              await store.recordMetric("demoCalls", 1);
+              return getEvmGasOracle({ rpcFn, fetchFn });
+            },
+          },
+        });
+        if (mcpRes.body === null) {
+          res.writeHead(mcpRes.status, { "Access-Control-Allow-Origin": "*" });
+          res.end();
+          return;
+        }
+        sendJson(res, mcpRes.status, mcpRes.body);
+        return;
+      }
 
       if (method === "GET" && pathname === "/v1/demo/wallet-intel") {
         await store.recordMetric("demoCalls", 1);
@@ -379,6 +533,12 @@ export function createAppServer({
           rpcFn,
         });
         sendJson(res, 200, { demo: true, note: "Bounded preview of official Base USDC contract. Use paid /v1/evm/contract-scan for arbitrary contracts.", data });
+        return;
+      }
+      if (method === "GET" && pathname === "/v1/demo/gas-oracle") {
+        await store.recordMetric("demoCalls", 1);
+        const data = await getEvmGasOracle({ rpcFn, fetchFn });
+        sendJson(res, 200, { demo: true, note: "Free live gas oracle preview across BSC, Base, Polygon, and Arbitrum. Paid route /v1/evm/gas-oracle supports custom chain filters.", data });
         return;
       }
       if (method === "GET" && pathname === "/v1/demo/domain-audit") {
@@ -556,9 +716,27 @@ export function createAppServer({
             const address = reqUrl.searchParams.get("address") || "";
             return scanEvmContract({ chain, address, rpcFn });
           }
+          if (routeKey === "GET /v1/evm/gas-oracle") {
+            const chainsParam = reqUrl.searchParams.get("chains") || "";
+            const chains = chainsParam ? chainsParam.split(",").map((s) => s.trim()).filter(Boolean) : undefined;
+            return getEvmGasOracle({ chains, rpcFn, fetchFn });
+          }
+          if (routeKey === "GET /v1/evm/tx-intel") {
+            const chain = reqUrl.searchParams.get("chain") || "base";
+            const tx = reqUrl.searchParams.get("tx") || "";
+            return inspectEvmTx({ chain, tx, rpcFn });
+          }
           if (routeKey === "GET /v1/security/domain-audit") {
             const domain = reqUrl.searchParams.get("domain") || "";
             return domainAuditFn(domain);
+          }
+          if (routeKey === "GET /v1/web/seo-audit") {
+            const url = reqUrl.searchParams.get("url") || "";
+            return auditSeoAndAiReadiness(url, { fetchFn });
+          }
+          if (routeKey === "GET /v1/web/extract") {
+            const url = reqUrl.searchParams.get("url") || "";
+            return webExtractFn(url, { fetchFn });
           }
           const body = await readJsonBody(req);
           return webExtractFn(body.url || "", { fetchFn });

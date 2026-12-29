@@ -155,6 +155,34 @@ export const PAID_ROUTES = {
     description: "SSRF-hardened webpage to clean Markdown & structured metadata extractor (title, description, OpenGraph, JSON-LD, headings, links) built for AI agents.",
     sampleBody: { url: "https://example.com" },
   },
+  "GET /v1/web/extract": {
+    path: "/v1/web/extract",
+    method: "GET",
+    priceUsd: process.env.PRICE_WEB_EXTRACT || "0.005",
+    description: "SSRF-hardened webpage to clean Markdown & structured metadata extractor (GET query variant for AI agents and automated x402 probes).",
+    sampleQuery: "?url=https://example.com",
+  },
+  "GET /v1/evm/gas-oracle": {
+    path: "/v1/evm/gas-oracle",
+    method: "GET",
+    priceUsd: process.env.PRICE_GAS_ORACLE || "0.005",
+    description: "Live multi-chain EVM gas price oracle (BSC, Base, Polygon, Arbitrum) with native & USD fee estimates for native transfer, ERC-20 transfer, and DEX swap plus cheapest-chain pick.",
+    sampleQuery: "?chains=bsc,base,polygon,arbitrum",
+  },
+  "GET /v1/evm/tx-intel": {
+    path: "/v1/evm/tx-intel",
+    method: "GET",
+    priceUsd: process.env.PRICE_TX_INTEL || "0.01",
+    description: "Live EVM transaction receipt decoder returning status, confirmations, gas fee paid, and decoded ERC-20 Transfer & Approval events with known stablecoin symbols.",
+    sampleQuery: "?chain=base&tx=0x0000000000000000000000000000000000000000000000000000000000000001",
+  },
+  "GET /v1/web/seo-audit": {
+    path: "/v1/web/seo-audit",
+    method: "GET",
+    priceUsd: process.env.PRICE_SEO_AUDIT || "0.005",
+    description: "Live SSRF-hardened SEO & AI-readiness auditor checking HTTPS, title, meta description, canonical, H1, OpenGraph, JSON-LD, robots.txt, sitemap.xml, and llms.txt with 0-100 score.",
+    sampleQuery: "?url=https://example.com",
+  },
 };
 
 export const STORE_PRODUCTS = [

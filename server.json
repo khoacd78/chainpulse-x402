@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.khoacd78/chainpulse-x402",
+  "title": "ChainPulse x402 API",
+  "description": "Remote MCP server exposing 3 free live EVM demo tools and 7 x402 pay-per-call EVM, security, and web extraction endpoints settled in Base/Polygon/Arbitrum USDC or BEP20 USDT.",
+  "repository": {
+    "url": "https://github.com/khoacd78/chainpulse-x402",
+    "source": "github"
+  },
+  "version": "1.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://chainpulse-x402-rbxmgjuzqq-de.a.run.app/mcp"
+    }
+  ]
+}

@@ -58,6 +58,69 @@ function buildBazaarSchema(routeConfig) {
       },
     };
   }
+  if (routeConfig.path === "/v1/evm/gas-oracle") {
+    return {
+      input: {
+        type: "http",
+        method: "GET",
+        queryParams: { chains: "bsc,base,polygon,arbitrum" },
+      },
+      output: {
+        type: "object",
+        example: {
+          checkedAt: "2026-12-29T00:00:00.000Z",
+          chains: [],
+          cheapestForErc20Transfer: { chain: "base", erc20TransferUsd: 0.0005, gasPriceGwei: 0.01 },
+        },
+      },
+    };
+  }
+  if (routeConfig.path === "/v1/evm/tx-intel") {
+    return {
+      input: {
+        type: "http",
+        method: "GET",
+        queryParams: { chain: "base", tx: "0x0000000000000000000000000000000000000000000000000000000000000001" },
+      },
+      output: {
+        type: "object",
+        example: {
+          chain: "base",
+          found: true,
+          status: "success",
+          confirmations: 12,
+          erc20Transfers: [],
+          erc20Approvals: [],
+        },
+      },
+    };
+  }
+  if (routeConfig.path === "/v1/web/seo-audit") {
+    return {
+      input: {
+        type: "http",
+        method: "GET",
+        queryParams: { url: "https://example.com" },
+      },
+      output: {
+        type: "object",
+        example: { url: "https://example.com/", score: 65, grade: "D", recommendations: [] },
+      },
+    };
+  }
+  if (routeConfig.method === "GET" && routeConfig.path === "/v1/web/extract") {
+    return {
+      input: {
+        type: "http",
+        method: "GET",
+        queryParams: { url: "https://example.com" },
+      },
+      output: {
+        type: "object",
+        example: { url: "https://example.com/", httpStatus: 200, metadata: {}, markdown: "# Example" },
+      },
+    };
+  }
   return {
     input: {
       type: "http",
@@ -124,7 +187,9 @@ export function buildPaymentRequirements({ routeConfig, resourceUrl, payTo }) {
           ? "crypto-data"
           : resourceUrl.includes("/security/")
             ? "security"
-            : "web-extraction",
+            : resourceUrl.includes("/seo-audit")
+              ? "seo"
+              : "web-extraction",
         provider: "ChainPulse",
         priceUsd: routeConfig.priceUsd,
         method: routeConfig.method,

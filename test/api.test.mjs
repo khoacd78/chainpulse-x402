@@ -69,7 +69,7 @@ test("Discovery endpoints and landing UI return HTTP 200", async () => {
     const wk = await (await fetch(`${baseUrl}/.well-known/x402.json`)).json();
     assert.equal(wk.x402Version, 2);
     assert.equal(wk.provider.payTo, DEFAULT_PAY_TO);
-    assert.equal(wk.endpoints.length, 4);
+    assert.equal(wk.endpoints.length, 8);
   });
 });
 
@@ -296,11 +296,15 @@ test("Discovery aliases (/.well-known/x402, /.well-known/mcp.json, /.well-known/
     }
     const agent = await (await fetch(`${baseUrl}/.well-known/agent.json`)).json();
     assert.equal(agent.payments?.payTo, DEFAULT_PAY_TO);
-    assert.equal(agent.skills?.length, 4);
+    assert.equal(agent.skills?.length, 7);
 
     const oai = await (await fetch(`${baseUrl}/openapi.json`)).json();
     assert.equal(oai.paths["/v1/evm/wallet-intel"].get["x-payment-info"].payTo, DEFAULT_PAY_TO);
     assert.equal(oai.paths["/v1/web/extract"].post["x-payment-info"].priceUsd, "0.005");
+    assert.equal(oai.paths["/v1/web/extract"].get["x-payment-info"].priceUsd, "0.005");
+    assert.equal(oai.paths["/v1/evm/gas-oracle"].get["x-payment-info"].priceUsd, "0.005");
+    assert.equal(oai.paths["/v1/evm/tx-intel"].get["x-payment-info"].priceUsd, "0.01");
+    assert.equal(oai.paths["/v1/web/seo-audit"].get["x-payment-info"].priceUsd, "0.005");
   });
 });
 
@@ -336,3 +340,125 @@ test("Verify -> Execute -> Settle never calls /settle when handler fails with in
   });
 });
 
+test("v1.1.0 new endpoints return valid x402 v2 402 challenges, favicon, and ai-catalog.json", async () => {
+  await withServer({}, async ({ baseUrl }) => {
+    for (const p of [
+      "/v1/web/extract?url=https://example.com",
+      "/v1/evm/gas-oracle?chains=bsc,base,polygon,arbitrum",
+      "/v1/evm/tx-intel?chain=base&tx=0x" + "1".repeat(64),
+      "/v1/web/seo-audit?url=https://example.com",
+    ]) {
+      const res = await fetch(`${baseUrl}${p}`);
+      assert.equal(res.status, 402, `${p} should return 402`);
+      const body = await res.json();
+      assert.equal(body.x402Version, 2);
+      assert.ok(Array.isArray(body.accepts) && body.accepts.length === 3);
+      assert.equal("maxAmountRequired" in body.accepts[0], false);
+    }
+    const fav = await fetch(`${baseUrl}/favicon.ico`);
+    assert.equal(fav.status, 200);
+    const cat = await (await fetch(`${baseUrl}/.well-known/ai-catalog.json`)).json();
+    assert.equal(cat.version, "1.1.0");
+    assert.ok(cat.buyerQueries.length >= 4);
+  });
+});
+
+test("Remote MCP server (/mcp) supports initialize, tools/list, paid handoff, and free gas-oracle demo", async () => {
+  const mockRpc = async (chain, method) => {
+    if (method === "eth_gasPrice") return "0x5f5e100"; // 0.1 Gwei
+    if (method === "eth_blockNumber") return "0x100";
+    if (method === "eth_maxPriorityFeePerGas") return "0x1";
+    return "0x0";
+  };
+  const mockFetch = async () => new Response(JSON.stringify({
+    coins: {
+      "coingecko:ethereum": { price: 3000 },
+      "coingecko:binancecoin": { price: 600 },
+      "coingecko:polygon-ecosystem-token": { price: 0.5 },
+    },
+  }), { status: 200 });
+
+  await withServer({ rpcFn: mockRpc, fetchFn: mockFetch }, async ({ baseUrl }) => {
+    const init = await (await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }),
+    })).json();
+    assert.equal(init.result.serverInfo.version, "1.1.0");
+
+    const list = await (await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),
+    })).json();
+    assert.equal(list.result.tools.length, 10);
+
+    const demoCall = await (await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "chainpulse_demo_gas_oracle", arguments: {} } }),
+    })).json();
+    assert.equal(demoCall.result.isError, false);
+    assert.equal(demoCall.result.structuredContent.chains.length, 4);
+    assert.equal(demoCall.result.structuredContent.cheapestForErc20Transfer.chain, "polygon");
+
+    const paidCall = await (await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "evm_gas_oracle", arguments: { chains: "base" } } }),
+    })).json();
+    assert.equal(paidCall.result.isError, true);
+    assert.equal(paidCall.result.structuredContent.paymentRequired, true);
+    assert.equal(paidCall.result.structuredContent.httpStatus, 402);
+  });
+});
+
+test("tx-intel decodes ERC-20 Transfer and Approval logs cleanly", async () => {
+  const txHash = "0x" + "ab".repeat(32);
+  const transferTopic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+  const fromTopic = "0x0000000000000000000000001111111111111111111111111111111111111111";
+  const toTopic = "0x000000000000000000000000" + DEFAULT_PAY_TO.slice(2).toLowerCase();
+  const mockRpc = async (_chain, method) => {
+    if (method === "eth_getTransactionReceipt") {
+      return {
+        status: "0x1",
+        blockNumber: "0xa",
+        from: "0x1111111111111111111111111111111111111111",
+        to: CHAINS.base.token,
+        gasUsed: "0xc350",
+        effectiveGasPrice: "0x3b9aca00",
+        logs: [{
+          address: CHAINS.base.token,
+          topics: [transferTopic, fromTopic, toTopic],
+          data: "0x" + (2500000n).toString(16).padStart(64, "0"),
+        }],
+      };
+    }
+    if (method === "eth_getTransactionByHash") return { value: "0x0", from: "0x1111111111111111111111111111111111111111", to: CHAINS.base.token };
+    if (method === "eth_blockNumber") return "0xf";
+    if (method === "eth_getBlockByNumber") return { timestamp: "0x67000000" };
+    return "0x0";
+  };
+  const payload = Buffer.from(JSON.stringify({
+    x402Version: 2,
+    accepted: { scheme: "exact", network: "eip155:8453", amount: "10000", asset: CHAINS.base.token, payTo: DEFAULT_PAY_TO },
+    payload: { signature: "0xsig_tx" },
+  })).toString("base64");
+  const mockFetch = async (url) => {
+    if (url.endsWith("/verify")) return new Response(JSON.stringify({ isValid: true }), { status: 200 });
+    if (url.endsWith("/settle")) return new Response(JSON.stringify({ success: true, transaction: "0x" + "cd".repeat(32) }), { status: 200 });
+    throw new Error(`Unexpected fetch: ${url}`);
+  };
+  await withServer({ rpcFn: mockRpc, fetchFn: mockFetch, facilitatorsByChain: { base: ["https://fac.test"] } }, async ({ baseUrl }) => {
+    const res = await fetch(`${baseUrl}/v1/evm/tx-intel?chain=base&tx=${txHash}`, {
+      headers: { "PAYMENT-SIGNATURE": payload },
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.result.status, "success");
+    assert.equal(body.result.confirmations, 6);
+    assert.equal(body.result.erc20Transfers.length, 1);
+    assert.equal(body.result.erc20Transfers[0].symbol, "USDC");
+    assert.equal(body.result.erc20Transfers[0].amountFormatted, "2.500000");
+  });
+});

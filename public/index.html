@@ -3,8 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ChainPulse — x402 Pay-Per-Call EVM API &amp; Self-Custody Crypto Store</title>
-  <meta name="description" content="Pay-per-call EVM wallet intel, smart contract static security scanning, domain/TLS auditing, and SSRF-hardened web extraction settled in USDC (Base/Polygon/Arbitrum) or BEP20 USDT (BSC)." />
+  <title>ChainPulse — x402 EVM APIs &amp; Crypto Storefront</title>
+  <meta name="description" content="Pay-per-call EVM wallet, gas oracle, tx decoder, smart contract audit, domain TLS, SEO and web extraction APIs via x402 USDC &amp; BEP20 USDT." />
+  <link rel="canonical" href="https://chainpulse-x402-rbxmgjuzqq-de.a.run.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ChainPulse — x402 Pay-Per-Call EVM &amp; Security APIs" />
+  <meta property="og:description" content="7 x402 v2/v1 endpoints &amp; Remote MCP server for AI agents. Settled in Base/Polygon/Arbitrum USDC or BEP20 USDT with 0% platform fees." />
+  <meta property="og:image" content="https://chainpulse-x402-rbxmgjuzqq-de.a.run.app/favicon.svg" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebAPI","name":"ChainPulse x402 API","url":"https://chainpulse-x402-rbxmgjuzqq-de.a.run.app","documentation":"https://chainpulse-x402-rbxmgjuzqq-de.a.run.app/llms.txt","description":"Pay-per-call x402 EVM, gas oracle, smart contract security, domain audit, and web extraction APIs for AI agents."}</script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <style>
     :root {
       --bg: #0b0f17;
@@ -77,10 +84,19 @@
       <span>Receive Wallet:</span>
       <code id="payToAddr">0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4</code>
       <button class="secondary" onclick="copyText('0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4', this)">Copy</button>
+      <span class="badge" style="margin-left:auto">MCP: /mcp</span>
+    </div>
+
+    <div class="row" style="margin-bottom:24px; gap:10px;">
+      <a class="badge green" style="text-decoration:none" href="https://www.x402scan.com/server/15f58eac-57c8-4b0c-9755-409725a41323" target="_blank" rel="noopener">x402scan Verified</a>
+      <a class="badge green" style="text-decoration:none" href="https://hive402.scriptmasterlabs.com" target="_blank" rel="noopener">HIVE402 Verified</a>
+      <a class="badge green" style="text-decoration:none" href="https://agent402.tools" target="_blank" rel="noopener">Agent402 Listed</a>
+      <a class="badge" style="text-decoration:none" href="https://market402.com" target="_blank" rel="noopener">Market402 11/11 Spec</a>
+      <a class="badge" style="text-decoration:none" href="https://github.com/khoacd78/chainpulse-x402" target="_blank" rel="noopener">GitHub Source</a>
     </div>
 
     <section id="apis">
-      <h2>1. Live x402 Endpoints &amp; Interactive 402 Inspector</h2>
+      <h2>1. Live x402 Endpoints &amp; Interactive 402 Inspector (7 Tools)</h2>
       <div class="grid">
         <div class="card">
           <div class="row" style="justify-content:space-between">
@@ -101,10 +117,35 @@
             <span class="price">$0.02 / call</span>
           </div>
           <h3>/v1/evm/contract-scan</h3>
-          <p class="muted">PUSH-aware bytecode opcode scan, EIP-1967/1167 proxy detection, ERC-20 metadata, risky selector flags, and 0–100 risk score.</p>
+          <p class="muted">PUSH-aware bytecode opcode scan, EIP-1967/ZeppelinOS/1167 proxy detection, ERC-20 metadata, risky selector flags, and 0–100 risk score.</p>
           <div class="row">
             <button onclick="inspect402('/v1/evm/contract-scan?chain=base&address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')">Inspect 402</button>
             <button class="secondary" onclick="runDemo('/v1/demo/contract-scan')">Free Demo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge">GET</span>
+            <span class="price">$0.005 / call</span>
+          </div>
+          <h3>/v1/evm/gas-oracle</h3>
+          <p class="muted">Live EIP-1559/legacy gas prices &amp; USD estimates (transfer, ERC-20, DEX swap) across BSC, Base, Polygon, and Arbitrum + cheapest-chain pick.</p>
+          <div class="row">
+            <button onclick="inspect402('/v1/evm/gas-oracle?chains=bsc,base,polygon,arbitrum')">Inspect 402</button>
+            <button class="secondary" onclick="runDemo('/v1/demo/gas-oracle')">Free Demo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge">GET</span>
+            <span class="price">$0.01 / call</span>
+          </div>
+          <h3>/v1/evm/tx-intel</h3>
+          <p class="muted">Transaction receipt decoder returning status, confirmations, gas fee paid, and decoded ERC-20 Transfer &amp; Approval events.</p>
+          <div class="row">
+            <button onclick="inspect402('/v1/evm/tx-intel?chain=base&tx=0x0000000000000000000000000000000000000000000000000000000000000001')">Inspect 402</button>
           </div>
         </div>
 
@@ -123,13 +164,25 @@
 
         <div class="card">
           <div class="row" style="justify-content:space-between">
-            <span class="badge">POST</span>
+            <span class="badge">GET / POST</span>
             <span class="price">$0.005 / call</span>
           </div>
           <h3>/v1/web/extract</h3>
           <p class="muted">SSRF-hardened webpage to clean Markdown, OpenGraph, JSON-LD, headings, and links extractor built for AI agents.</p>
           <div class="row">
-            <button onclick="inspect402('/v1/web/extract', 'POST', {url:'https://example.com'})">Inspect 402</button>
+            <button onclick="inspect402('/v1/web/extract?url=https://example.com')">Inspect 402</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge">GET</span>
+            <span class="price">$0.005 / call</span>
+          </div>
+          <h3>/v1/web/seo-audit</h3>
+          <p class="muted">SEO &amp; AI-readiness auditor checking HTTPS, title, description, canonical, H1, OpenGraph, JSON-LD, robots.txt, sitemap.xml, and llms.txt.</p>
+          <div class="row">
+            <button onclick="inspect402('/v1/web/seo-audit?url=https://example.com')">Inspect 402</button>
           </div>
         </div>
       </div>
@@ -154,8 +207,8 @@
     </section>
 
     <footer>
-      <span>ChainPulse v1.0.0 — Zero private keys stored on server.</span>
-      <span><a style="color:var(--accent);text-decoration:none" href="/health">/health</a> · <a style="color:var(--accent);text-decoration:none" href="/metrics">/metrics</a> · <a style="color:var(--accent);text-decoration:none" href="/mcp.json">/mcp.json</a></span>
+      <span>ChainPulse v1.1.0 — Zero private keys stored on server.</span>
+      <span><a style="color:var(--accent);text-decoration:none" href="/health">/health</a> · <a style="color:var(--accent);text-decoration:none" href="/metrics">/metrics</a> · <a style="color:var(--accent);text-decoration:none" href="/mcp">/mcp</a> · <a style="color:var(--accent);text-decoration:none" href="/.well-known/ai-catalog.json">ai-catalog.json</a></span>
     </footer>
   </div>
 
