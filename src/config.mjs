@@ -214,6 +214,34 @@ export const STORE_PRODUCTS = [
       "Full unit + live read-only RPC test suite included",
     ],
   },
+  {
+    id: "mcp-x402-launch-kit",
+    name: "MCP + x402 Launch Kit",
+    version: "1.0.0",
+    priceUsd: "9.00",
+    zipFile: "mcp-x402-launch-kit-v1.0.0.zip",
+    tagline: "Ship a spec-compliant x402 v2 + Streamable HTTP Remote MCP (/mcp) API scoring 100/100 on discovery & auto-registered across 5 directories.",
+    highlights: [
+      "Zero-dependency Node.js 22 server template (Verify -> Execute -> Settle, strict v2 challenge, /mcp)",
+      "Standalone Python 3.12 quality grader CLI (x402_quality_audit.py, 0-100 score)",
+      "Automated 5-directory submitter CLI (Agent402, x402dash, 402 Index, Market402, HIVE402)",
+      "Official MCP Registry server.json template + passing Node & Python test suites",
+    ],
+  },
+  {
+    id: "chainpulse-all-in-one-bundle",
+    name: "Complete ChainPulse Builder Bundle (3 Kits)",
+    version: "1.0.0",
+    priceUsd: "29.00",
+    zipFile: "chainpulse-all-in-one-bundle-v1.0.0.zip",
+    tagline: "Save $14 vs buying separately ($43 value): EVM PayGate Kit ($19) + DeFi Security Ops Pack ($15) + MCP + x402 Launch Kit ($9).",
+    highlights: [
+      "Full EVM PayGate & x402 Starter Kit v1.0.0 (Node.js + Python checkout & widget)",
+      "Full DeFi & EVM Security Ops Pack v1.0.0 (CLI scanner + treasury watcher + n8n/GHA)",
+      "Full MCP + x402 Launch Kit v1.0.0 (/mcp template + 100/100 grader + 5-directory submitter)",
+      "Instant verified ZIP download via BEP20 USDT or Base/Polygon/Arbitrum USDC",
+    ],
+  },
 ];
 
 export function decimalToRawBigInt(amountStr, decimals) {

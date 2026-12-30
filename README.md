@@ -105,8 +105,11 @@ npm start
 
 Pre-packaged toolkits are available on the live storefront (https://chainpulse-x402-rbxmgjuzqq-de.a.run.app), payable directly on-chain in **BEP20 USDT** or **Base / Polygon / Arbitrum USDC** with instant verified download:
 
-1. **EVM PayGate & x402 Starter Kit v1.0.0** — **`$19.00`**
+1. **MCP + x402 Launch Kit v1.0.0** — **`$9.00`** (best starter!)
+   - Drop-in Node.js 22 x402 v2 + Streamable HTTP Remote MCP (`/mcp`) template, standalone `x402_quality_audit.py` grader (`100/100`), 5-directory submitter CLI, and Official MCP Registry `server.json` template.
 2. **DeFi & EVM Security Ops Pack v1.0.0** — **`$15.00`**
+3. **EVM PayGate & x402 Starter Kit v1.0.0** — **`$19.00`**
+4. **Complete ChainPulse Builder Bundle (All 3 Kits)** — **`$29.00`** *(save `$14` vs `$43` separately)*
 
 ---
 
