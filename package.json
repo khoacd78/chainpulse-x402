@@ -1,6 +1,6 @@
 {
   "name": "chainpulse-x402-api",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Zero-dependency-core x402 v2/v1 pay-per-call EVM & security micro-API suite with direct BEP20 USDT / USDC storefront and durable persistence.",
   "type": "module",
   "engines": {

@@ -69,7 +69,7 @@ test("Discovery endpoints and landing UI return HTTP 200", async () => {
     const wk = await (await fetch(`${baseUrl}/.well-known/x402.json`)).json();
     assert.equal(wk.x402Version, 2);
     assert.equal(wk.provider.payTo, DEFAULT_PAY_TO);
-    assert.equal(wk.endpoints.length, 8);
+    assert.equal(wk.endpoints.length, 10);
   });
 });
 
@@ -85,7 +85,7 @@ test("Unpaid x402 endpoint returns HTTP 402 with valid base64 PAYMENT-REQUIRED",
     assert.ok(baseOffer);
     assert.equal(baseOffer.payTo, DEFAULT_PAY_TO);
     assert.equal(baseOffer.asset, CHAINS.base.token);
-    assert.equal(baseOffer.amount, "10000");
+    assert.equal(baseOffer.amount, "5000");
     assert.equal(baseOffer.maxAmountRequired, undefined);
     assert.ok(decoded.accepts.every((a) => a.scheme === "exact"));
     const bscOffer = decoded.extensions?.onchainProof;
@@ -296,15 +296,16 @@ test("Discovery aliases (/.well-known/x402, /.well-known/mcp.json, /.well-known/
     }
     const agent = await (await fetch(`${baseUrl}/.well-known/agent.json`)).json();
     assert.equal(agent.payments?.payTo, DEFAULT_PAY_TO);
-    assert.equal(agent.skills?.length, 7);
+    assert.equal(agent.skills?.length, 8);
 
     const oai = await (await fetch(`${baseUrl}/openapi.json`)).json();
     assert.equal(oai.paths["/v1/evm/wallet-intel"].get["x-payment-info"].payTo, DEFAULT_PAY_TO);
-    assert.equal(oai.paths["/v1/web/extract"].post["x-payment-info"].priceUsd, "0.005");
-    assert.equal(oai.paths["/v1/web/extract"].get["x-payment-info"].priceUsd, "0.005");
-    assert.equal(oai.paths["/v1/evm/gas-oracle"].get["x-payment-info"].priceUsd, "0.005");
-    assert.equal(oai.paths["/v1/evm/tx-intel"].get["x-payment-info"].priceUsd, "0.01");
-    assert.equal(oai.paths["/v1/web/seo-audit"].get["x-payment-info"].priceUsd, "0.005");
+    assert.equal(oai.paths["/v1/evm/eip712-audit"].post["x-payment-info"].priceUsd, "0.005");
+    assert.equal(oai.paths["/v1/web/extract"].post["x-payment-info"].priceUsd, "0.002");
+    assert.equal(oai.paths["/v1/web/extract"].get["x-payment-info"].priceUsd, "0.002");
+    assert.equal(oai.paths["/v1/evm/gas-oracle"].get["x-payment-info"].priceUsd, "0.002");
+    assert.equal(oai.paths["/v1/evm/tx-intel"].get["x-payment-info"].priceUsd, "0.005");
+    assert.equal(oai.paths["/v1/web/seo-audit"].get["x-payment-info"].priceUsd, "0.002");
   });
 });
 
@@ -324,7 +325,7 @@ test("Verify -> Execute -> Settle never calls /settle when handler fails with in
   };
   const payload = Buffer.from(JSON.stringify({
     x402Version: 2,
-    accepted: { scheme: "exact", network: "eip155:8453", amount: "10000", asset: CHAINS.base.token, payTo: DEFAULT_PAY_TO },
+    accepted: { scheme: "exact", network: "eip155:8453", amount: "5000", asset: CHAINS.base.token, payTo: DEFAULT_PAY_TO },
     payload: { signature: "0xsig789" },
   })).toString("base64");
 
@@ -340,12 +341,13 @@ test("Verify -> Execute -> Settle never calls /settle when handler fails with in
   });
 });
 
-test("v1.1.0 new endpoints return valid x402 v2 402 challenges, favicon, and ai-catalog.json", async () => {
+test("v1.2.0 endpoints return valid x402 v2 402 challenges, favicon, and ai-catalog.json", async () => {
   await withServer({}, async ({ baseUrl }) => {
     for (const p of [
       "/v1/web/extract?url=https://example.com",
       "/v1/evm/gas-oracle?chains=bsc,base,polygon,arbitrum",
       "/v1/evm/tx-intel?chain=base&tx=0x" + "1".repeat(64),
+      "/v1/evm/eip712-audit?sample=permit",
       "/v1/web/seo-audit?url=https://example.com",
     ]) {
       const res = await fetch(`${baseUrl}${p}`);
@@ -358,16 +360,20 @@ test("v1.1.0 new endpoints return valid x402 v2 402 challenges, favicon, and ai-
     const fav = await fetch(`${baseUrl}/favicon.ico`);
     assert.equal(fav.status, 200);
     const cat = await (await fetch(`${baseUrl}/.well-known/ai-catalog.json`)).json();
-    assert.equal(cat.version, "1.1.0");
+    assert.equal(cat.version, "1.2.0");
     assert.ok(cat.buyerQueries.length >= 4);
   });
 });
 
-test("Remote MCP server (/mcp) supports initialize, tools/list, paid handoff, and free gas-oracle demo", async () => {
-  const mockRpc = async (chain, method) => {
+test("Remote MCP server (/mcp) supports initialize, tools/list, paid handoff, and free demos", async () => {
+  const mockRpc = async (chain, method, params) => {
     if (method === "eth_gasPrice") return "0x5f5e100"; // 0.1 Gwei
     if (method === "eth_blockNumber") return "0x100";
     if (method === "eth_maxPriorityFeePerGas") return "0x1";
+    if (method === "eth_getCode") {
+      const addr = String(params?.[0] || "").toLowerCase();
+      return addr === CHAINS.base.token.toLowerCase() ? "0x6080604052" : "0x";
+    }
     return "0x0";
   };
   const mockFetch = async () => new Response(JSON.stringify({
@@ -384,14 +390,14 @@ test("Remote MCP server (/mcp) supports initialize, tools/list, paid handoff, an
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }),
     })).json();
-    assert.equal(init.result.serverInfo.version, "1.1.0");
+    assert.equal(init.result.serverInfo.version, "1.2.0");
 
     const list = await (await fetch(`${baseUrl}/mcp`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),
     })).json();
-    assert.equal(list.result.tools.length, 10);
+    assert.equal(list.result.tools.length, 12);
 
     const demoCall = await (await fetch(`${baseUrl}/mcp`, {
       method: "POST",
@@ -402,6 +408,16 @@ test("Remote MCP server (/mcp) supports initialize, tools/list, paid handoff, an
     assert.equal(demoCall.result.structuredContent.chains.length, 4);
     assert.equal(demoCall.result.structuredContent.cheapestForErc20Transfer.chain, "polygon");
 
+    const eipDemo = await (await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "chainpulse_demo_eip712_audit", arguments: {} } }),
+    })).json();
+    assert.equal(eipDemo.result.isError, false);
+    assert.equal(eipDemo.result.structuredContent.verdict, "CRITICAL_DRAIN_RISK");
+    assert.ok(eipDemo.result.structuredContent.findings.some((f) => f.code === "UNLIMITED_ALLOWANCE"));
+    assert.ok(eipDemo.result.structuredContent.findings.some((f) => f.code === "SPENDER_IS_EOA"));
+
     const paidCall = await (await fetch(`${baseUrl}/mcp`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -410,7 +426,42 @@ test("Remote MCP server (/mcp) supports initialize, tools/list, paid handoff, an
     assert.equal(paidCall.result.isError, true);
     assert.equal(paidCall.result.structuredContent.paymentRequired, true);
     assert.equal(paidCall.result.structuredContent.httpStatus, 402);
+    assert.equal(paidCall.result.structuredContent.priceUsd, "0.002");
   });
+});
+
+test("eip712-audit detects zero-price Seaport drainer and scores bounded Permit as LOW_RISK", async () => {
+  const { auditEip712TypedData } = await import("../src/services/eip712Audit.mjs");
+  const mockRpc = async (chain, method, params) => {
+    const addr = String(params?.[0] || "").toLowerCase();
+    return addr.endsWith("2222") ? "0x6080604052" : "0x";
+  };
+  const seaportDrain = await auditEip712TypedData({
+    domain: { name: "Seaport", version: "1.5", chainId: 8453, verifyingContract: "0x0000000000000000000000000000000000002222" },
+    primaryType: "OrderComponents",
+    message: {
+      offerer: "0x1111111111111111111111111111111111111111",
+      offer: [{ itemType: 2, token: "0x3333333333333333333333333333333333333333", identifierOrCriteria: "1", startAmount: "1" }],
+      consideration: [],
+    },
+  }, { rpcFn: mockRpc });
+  assert.ok(seaportDrain.riskScore >= 40);
+  assert.ok(seaportDrain.findings.some((f) => f.code === "SEAPORT_ZERO_CONSIDERATION"));
+
+  const now = Math.floor(Date.now() / 1000);
+  const safePermit = await auditEip712TypedData({
+    domain: { name: "USD Coin", version: "2", chainId: 8453, verifyingContract: "0x0000000000000000000000000000000000002222" },
+    primaryType: "Permit",
+    message: {
+      owner: "0x1111111111111111111111111111111111111111",
+      spender: "0x0000000000000000000000000000000000002222",
+      value: "5000000",
+      nonce: "1",
+      deadline: String(now + 600),
+    },
+  }, { rpcFn: mockRpc });
+  assert.equal(safePermit.verdict, "LOW_RISK");
+  assert.equal(safePermit.riskScore, 0);
 });
 
 test("tx-intel decodes ERC-20 Transfer and Approval logs cleanly", async () => {

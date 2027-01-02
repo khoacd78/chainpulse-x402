@@ -1,4 +1,4 @@
-# ChainPulse x402 API (v1.1.0)
+# ChainPulse x402 API (v1.2.0)
 
 Pay-per-call **x402 v2 / v1** EVM intelligence, gas fee oracle, transaction decoder, smart contract static security scanning, domain/TLS auditing, SEO/AI-readiness checks, and SSRF-hardened web extraction API + **Remote MCP Server** for AI agents — with **zero API keys**, **0% platform fees**, and **non-charging failure semantics** (`Verify → Execute → Settle`).
 
@@ -116,3 +116,8 @@ Pre-packaged toolkits are available on the live storefront (https://chainpulse-x
 ## License
 
 MIT
+
+
+## v1.2.0 Update
+- Added **`POST / GET /v1/evm/eip712-audit`** (`$0.005` via x402) + free `/v1/demo/eip712-audit` & MCP tools (`evm_eip712_audit`, `chainpulse_demo_eip712_audit`) for pre-sign Permit / Permit2 / Seaport / EIP-3009 phishing & drain risk auditing with live on-chain bytecode EOA spender checks.
+- Competitive repricing: `$0.002` (`gas-oracle`, `web/extract`, `seo-audit`), `$0.005` (`wallet-intel`, `eip712-audit`, `tx-intel`, `domain-audit`), `$0.01` (`contract-scan`).

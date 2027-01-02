@@ -101,7 +101,7 @@
         <div class="card">
           <div class="row" style="justify-content:space-between">
             <span class="badge">GET</span>
-            <span class="price">$0.01 / call</span>
+            <span class="price">$0.005 / call</span>
           </div>
           <h3>/v1/evm/wallet-intel</h3>
           <p class="muted">Multi-chain native + USDT/USDC balances, tx counts, and EOA/contract checks across BSC, Base, Polygon, and Arbitrum.</p>
@@ -114,7 +114,7 @@
         <div class="card">
           <div class="row" style="justify-content:space-between">
             <span class="badge">GET</span>
-            <span class="price">$0.02 / call</span>
+            <span class="price">$0.01 / call</span>
           </div>
           <h3>/v1/evm/contract-scan</h3>
           <p class="muted">PUSH-aware bytecode opcode scan, EIP-1967/ZeppelinOS/1167 proxy detection, ERC-20 metadata, risky selector flags, and 0–100 risk score.</p>
@@ -126,8 +126,21 @@
 
         <div class="card">
           <div class="row" style="justify-content:space-between">
-            <span class="badge">GET</span>
+            <span class="badge">GET / POST</span>
             <span class="price">$0.005 / call</span>
+          </div>
+          <h3>/v1/evm/eip712-audit</h3>
+          <p class="muted">Pre-sign EIP-712 phishing &amp; wallet drainer auditor (Permit, Permit2, Seaport, EIP-3009) with live on-chain spender bytecode check.</p>
+          <div class="row">
+            <button onclick="inspect402('/v1/evm/eip712-audit?sample=permit')">Inspect 402</button>
+            <button class="secondary" onclick="runDemo('/v1/demo/eip712-audit')">Free Demo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge">GET</span>
+            <span class="price">$0.002 / call</span>
           </div>
           <h3>/v1/evm/gas-oracle</h3>
           <p class="muted">Live EIP-1559/legacy gas prices &amp; USD estimates (transfer, ERC-20, DEX swap) across BSC, Base, Polygon, and Arbitrum + cheapest-chain pick.</p>
@@ -140,7 +153,7 @@
         <div class="card">
           <div class="row" style="justify-content:space-between">
             <span class="badge">GET</span>
-            <span class="price">$0.01 / call</span>
+            <span class="price">$0.005 / call</span>
           </div>
           <h3>/v1/evm/tx-intel</h3>
           <p class="muted">Transaction receipt decoder returning status, confirmations, gas fee paid, and decoded ERC-20 Transfer &amp; Approval events.</p>
@@ -152,7 +165,7 @@
         <div class="card">
           <div class="row" style="justify-content:space-between">
             <span class="badge">GET</span>
-            <span class="price">$0.01 / call</span>
+            <span class="price">$0.005 / call</span>
           </div>
           <h3>/v1/security/domain-audit</h3>
           <p class="muted">DNS, SPF, DMARC, live TLS cert expiry, and HTTPS security header audit with weighted score and A–F grade.</p>
@@ -165,7 +178,7 @@
         <div class="card">
           <div class="row" style="justify-content:space-between">
             <span class="badge">GET / POST</span>
-            <span class="price">$0.005 / call</span>
+            <span class="price">$0.002 / call</span>
           </div>
           <h3>/v1/web/extract</h3>
           <p class="muted">SSRF-hardened webpage to clean Markdown, OpenGraph, JSON-LD, headings, and links extractor built for AI agents.</p>
@@ -177,7 +190,7 @@
         <div class="card">
           <div class="row" style="justify-content:space-between">
             <span class="badge">GET</span>
-            <span class="price">$0.005 / call</span>
+            <span class="price">$0.002 / call</span>
           </div>
           <h3>/v1/web/seo-audit</h3>
           <p class="muted">SEO &amp; AI-readiness auditor checking HTTPS, title, description, canonical, H1, OpenGraph, JSON-LD, robots.txt, sitemap.xml, and llms.txt.</p>
@@ -207,7 +220,7 @@
     </section>
 
     <footer>
-      <span>ChainPulse v1.1.0 — Zero private keys stored on server.</span>
+      <span>ChainPulse v1.2.0 — Zero private keys stored on server.</span>
       <span><a style="color:var(--accent);text-decoration:none" href="/health">/health</a> · <a style="color:var(--accent);text-decoration:none" href="/metrics">/metrics</a> · <a style="color:var(--accent);text-decoration:none" href="/mcp">/mcp</a> · <a style="color:var(--accent);text-decoration:none" href="/.well-known/ai-catalog.json">ai-catalog.json</a></span>
     </footer>
   </div>
