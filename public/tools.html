@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free Web3 & AI-SEO Tools — EIP-712 Checker, llms.txt Generator & Gas Oracle | ChainPulse</title>
+  <meta name="description" content="Free browser-based tools for crypto safety and AI discovery: EIP-712 Permit phishing pre-checker, llms.txt generator, and live BSC/Base/Polygon/Arbitrum gas fee comparator." />
+  <link rel="canonical" href="https://chainpulse-x402-rbxmgjuzqq-de.a.run.app/tools" />
+  <meta property="og:title" content="Free EIP-712 Checker, llms.txt Generator & Multi-Chain Gas Oracle" />
+  <meta property="og:description" content="Instant client-side EIP-712 Permit/Permit2/Seaport risk checks, AI-ready llms.txt generation, and live 4-chain EVM gas prices." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --accent:#38bdf8; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.55; }
+    .wrap { max-width:980px; margin:0 auto; padding:28px 20px 60px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:18px; margin-bottom:28px; }
+    a { color:var(--accent); text-decoration:none; }
+    .nav { display:flex; gap:14px; font-size:.95rem; }
+    h1 { font-size:2rem; letter-spacing:-0.025em; margin:0 0 8px; }
+    h2 { font-size:1.3rem; margin:0 0 8px; }
+    .muted { color:var(--muted); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px; margin-bottom:22px; }
+    textarea, input, select { width:100%; background:#0b1220; color:var(--text); border:1px solid #334155; border-radius:9px; padding:10px 12px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.88rem; margin:6px 0 12px; }
+    textarea { min-height:150px; resize:vertical; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    button { background:var(--accent); color:#04111d; border:none; border-radius:9px; padding:10px 16px; font-weight:700; cursor:pointer; font-size:.9rem; }
+    button.sec { background:#1e293b; color:var(--text); border:1px solid #334155; }
+    pre { background:#060a12; border:1px solid var(--border); border-radius:10px; padding:14px; overflow:auto; font-size:.84rem; color:#d1fae5; white-space:pre-wrap; }
+    .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.78rem; font-weight:700; }
+    .ok { background:rgba(52,211,153,.15); color:var(--ok); }
+    .warn { background:rgba(251,191,36,.15); color:var(--warn); }
+    .bad { background:rgba(248,113,113,.15); color:var(--bad); }
+    .upsell { margin-top:14px; padding:12px 14px; background:rgba(56,189,248,.08); border:1px solid rgba(56,189,248,.25); border-radius:10px; font-size:.9rem; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; font-size:.9rem; }
+    th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div style="font-weight:800;font-size:1.15rem">⚡ ChainPulse Free Tools</div>
+      <nav class="nav">
+        <a href="/">API &amp; Storefront</a>
+        <a href="/#store">Dev Kits ($9–$29)</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/mcp">MCP</a>
+      </nav>
+    </header>
+
+    <h1>Free Web3 Safety &amp; AI-SEO Tools</h1>
+    <p class="muted" style="margin:0 0 26px">Zero login, zero tracking, zero private keys. Runs directly in your browser (except the live gas snapshot which uses our free read-only RPC endpoint).</p>
+
+    <section class="card" id="eip712">
+      <h2>1. Free EIP-712 Permit / Seaport Phishing Pre-Checker</h2>
+      <p class="muted">Paste any EIP-712 typed-data JSON before signing in your wallet to spot unlimited allowances, missing chain bindings, far-future deadlines, and zero-price NFT drains.</p>
+      <textarea id="eipInput">{
+  "domain": { "name": "USD Coin", "version": "2", "chainId": 8453, "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
+  "primaryType": "Permit",
+  "message": {
+    "owner": "0x000000000000000000000000000000000000dEaD",
+    "spender": "0x0000000000000000000000000000000000000001",
+    "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+    "deadline": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+  }
+}</textarea>
+      <div class="row">
+        <button onclick="checkEip712()">Analyze Signature Risk</button>
+        <button class="sec" onclick="runLiveEipDemo()">Run Live On-Chain Demo</button>
+      </div>
+      <div id="eipOut" style="margin-top:14px"></div>
+      <div class="upsell">
+        Need automated <strong>live on-chain bytecode verification</strong> (checks if <code>verifyingContract</code> &amp; <code>spender</code> are EOA wallets)? Call <code>POST /v1/evm/eip712-audit</code> for <strong>$0.005 via x402</strong> — or get our <a href="/#store">DeFi Security Ops Pack ($15)</a> &amp; <a href="/#store">Telegram Alert Bot Kit ($12)</a>.
+      </div>
+    </section>
+
+    <section class="card" id="llms">
+      <h2>2. Free <code>llms.txt</code> &amp; <code>robots.txt</code> Generator for AI Agents</h2>
+      <p class="muted">Help Claude, ChatGPT, and autonomous agents discover your site cleanly.</p>
+      <input id="siteName" placeholder="Project / Company Name" value="My Web3 Tool" />
+      <input id="siteUrl" placeholder="https://example.com" value="https://example.com" />
+      <input id="siteDesc" placeholder="Short description of what users/agents can do" value="Fast read-only API and developer tools." />
+      <div class="row">
+        <button onclick="genLlms()">Generate llms.txt &amp; robots.txt</button>
+        <button class="sec" onclick="copyText('llmsOut')">Copy llms.txt</button>
+      </div>
+      <pre id="llmsOut" style="margin-top:12px">Click Generate to build your files...</pre>
+      <div class="upsell">
+        Want to audit your live site score + sell your own AI-ready API? Call <code>GET /v1/web/seo-audit?url=...</code> (<strong>$0.002 via x402</strong>) or grab the <a href="/#store">MCP + x402 Launch Kit ($9)</a> (includes our 100/100 grader &amp; 5-directory submitter).
+      </div>
+    </section>
+
+    <section class="card" id="gas">
+      <h2>3. Live 4-Chain EVM Gas Fee Comparator (Free Snapshot)</h2>
+      <p class="muted">Real-time gas prices and USD transfer estimates across BSC, Base, Polygon, and Arbitrum.</p>
+      <button onclick="loadGas()">Refresh Live Gas Snapshot</button>
+      <div id="gasOut" style="margin-top:12px" class="muted">Click Refresh to load live on-chain RPC prices...</div>
+      <div class="upsell">
+        Want instant Telegram alerts when gas spikes or USDT/USDC moves? Grab our read-only <a href="/#store">Telegram Crypto Treasury &amp; Whale Alert Bot Kit ($12)</a> — runs free 24/7 on GitHub Actions.
+      </div>
+    </section>
+  </div>
+
+<script>
+function checkEip712() {
+  const out = document.getElementById('eipOut');
+  try {
+    const data = JSON.parse(document.getElementById('eipInput').value);
+    const d = data.domain || {};
+    const m = data.message || {};
+    const pt = String(data.primaryType || '').toLowerCase();
+    const findings = [];
+    let score = 0;
+    const now = BigInt(Math.floor(Date.now() / 1000));
+    if (!d.chainId) { findings.push(['HIGH', 'Missing domain.chainId (cross-chain replay risk)']); score += 22; }
+    if (!/^0x[0-9a-fA-F]{40}$/.test(String(d.verifyingContract || ''))) { findings.push(['HIGH', 'Missing/invalid domain.verifyingContract']); score += 20; }
+    for (const k of ['value', 'amount']) {
+      if (m[k] !== undefined) {
+        try {
+          const v = BigInt(m[k]);
+          if (v >= 10n ** 30n) { findings.push(['CRITICAL', `Unlimited allowance on message.${k}`]); score += 35; }
+        } catch {}
+      }
+    }
+    if (m.allowed === true) { findings.push(['CRITICAL', 'DAI-style unlimited permit (allowed=true)']); score += 32; }
+    const dl = m.deadline ?? m.sigDeadline ?? m.validBefore;
+    if (dl !== undefined) {
+      try {
+        const dlv = BigInt(dl);
+        if (dlv > now + 365n * 86400n) { findings.push(['HIGH', 'Extreme deadline (>1 year or uint256 max)']); score += 18; }
+      } catch {}
+    } else if (pt.includes('permit')) {
+      findings.push(['MEDIUM', 'Missing expiration deadline']); score += 12;
+    }
+    if (pt.includes('order') && Array.isArray(m.offer) && m.offer.length > 0 && (!Array.isArray(m.consideration) || m.consideration.length === 0)) {
+      findings.push(['CRITICAL', 'Zero-consideration Seaport order (free NFT/token drain!)']); score += 55;
+    }
+    score = Math.min(100, score);
+    const cls = score >= 40 ? 'bad' : score >= 18 ? 'warn' : 'ok';
+    const label = score >= 70 ? 'CRITICAL_DRAIN_RISK' : score >= 40 ? 'HIGH_RISK' : score >= 18 ? 'CAUTION' : 'LOW_RISK';
+    out.innerHTML = `<div class="pill ${cls}">${label} — Score ${score}/100</div><pre>${findings.length ? findings.map(f => `[${f[0]}] ${f[1]}`).join('\n') : 'No obvious structural red flags. Always verify spender bytecode on-chain before signing.'}</pre>`;
+  } catch (e) {
+    out.innerHTML = `<div class="pill bad">Invalid JSON</div><pre>${e.message}</pre>`;
+  }
+}
+
+async function runLiveEipDemo() {
+  const out = document.getElementById('eipOut');
+  out.textContent = 'Running live on-chain Base RPC bytecode check...';
+  try {
+    const r = await fetch('/v1/demo/eip712-audit');
+    const j = await r.json();
+    const d = j.data;
+    out.innerHTML = `<div class="pill bad">LIVE ON-CHAIN DEMO: ${d.verdict} (${d.riskScore}/100)</div><pre>${JSON.stringify({ verifyingContract: d.onchainChecks?.verifyingContract, spenders: d.onchainChecks?.spenders, findings: d.findings.map(f => `[${f.severity.toUpperCase()}] ${f.title}`) }, null, 2)}</pre>`;
+  } catch (e) {
+    out.textContent = 'Error: ' + e.message;
+  }
+}
+
+function genLlms() {
+  const name = document.getElementById('siteName').value.trim() || 'My Project';
+  const url = (document.getElementById('siteUrl').value.trim() || 'https://example.com').replace(/\/+$/, '');
+  const desc = document.getElementById('siteDesc').value.trim() || 'Public site documentation.';
+  const txt = `# ${name}\n> ${desc}\n\n## Key Links\n- Home: ${url}/\n- Sitemap: ${url}/sitemap.xml\n- OpenAPI: ${url}/openapi.json\n\n---\n# robots.txt\nUser-agent: *\nAllow: /\nSitemap: ${url}/sitemap.xml\n# LLM index: ${url}/llms.txt\n`;
+  document.getElementById('llmsOut').textContent = txt;
+}
+
+function copyText(id) {
+  navigator.clipboard?.writeText(document.getElementById(id).textContent || '');
+}
+
+async function loadGas() {
+  const el = document.getElementById('gasOut');
+  el.textContent = 'Loading live gas prices from BSC, Base, Polygon & Arbitrum...';
+  try {
+    const r = await fetch('/v1/demo/gas-oracle');
+    const j = await r.json();
+    const chains = j.data?.chains || [];
+    const best = j.data?.cheapestForErc20Transfer?.chain || '';
+    const rows = chains.map(c => `<tr><td>${c.name}${c.chain === best ? ' <span class="pill ok">Cheapest</span>' : ''}</td><td>${Number(c.gasPriceGwei || 0).toFixed(4)} Gwei</td><td>$${Number(c.estimatesUsd?.nativeTransfer || 0).toFixed(5)}</td><td>$${Number(c.estimatesUsd?.erc20Transfer || 0).toFixed(5)}</td></tr>`).join('');
+    el.innerHTML = `<table><thead><tr><th>Chain</th><th>Gas Price</th><th>Native Transfer</th><th>ERC-20 Transfer</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (e) {
+    el.textContent = 'Failed to fetch live gas: ' + e.message;
+  }
+}
+</script>
+</body>
+</html>

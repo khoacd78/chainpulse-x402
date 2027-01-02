@@ -470,9 +470,14 @@ export function createAppServer({
         return;
       }
       if (method === "GET" && pathname === "/sitemap.xml") {
-        const urls = ["/", "/llms.txt", "/openapi.json", "/.well-known/x402.json", "/.well-known/mcp.json", "/.well-known/agent.json", "/.well-known/ai-catalog.json", "/mcp"];
+        const urls = ["/", "/tools", "/llms.txt", "/openapi.json", "/.well-known/x402.json", "/.well-known/mcp.json", "/.well-known/agent.json", "/.well-known/ai-catalog.json", "/mcp"];
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${effectiveBase}${u}</loc></url>`).join("\n")}\n</urlset>\n`;
         sendText(res, 200, xml, "application/xml; charset=utf-8");
+        return;
+      }
+      if (method === "GET" && (pathname === "/tools" || pathname === "/tools/")) {
+        const toolsHtml = fs.readFileSync(path.join(APP_ROOT, "public", "tools.html"), "utf8");
+        sendText(res, 200, toolsHtml, "text/html; charset=utf-8");
         return;
       }
 

@@ -247,6 +247,20 @@ export const STORE_PRODUCTS = [
     ],
   },
   {
+    id: "telegram-treasury-bot-kit",
+    name: "Telegram Crypto Treasury & Whale Alert Bot Kit",
+    version: "1.0.0",
+    priceUsd: "12.00",
+    zipFile: "telegram-treasury-bot-kit-v1.0.0.zip",
+    tagline: "24/7 read-only Telegram alerts for USDT/USDC inflows, outflows, low treasury thresholds, and gas spikes across BSC, Base, Polygon & Arbitrum.",
+    highlights: [
+      "Zero-dependency Node.js 22 watcher with automatic RPC failover (zero private keys)",
+      "HTML-safe Telegram Bot API alerts + --dry-run testing mode",
+      "Free 24/7 GitHub Actions 15-min cron workflow template + Dockerfile",
+      "Full automated test suite (node --test) verified on live 4-chain RPCs",
+    ],
+  },
+  {
     id: "chainpulse-all-in-one-bundle",
     name: "Complete ChainPulse Builder Bundle (3 Kits)",
     version: "1.0.0",
