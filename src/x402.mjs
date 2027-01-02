@@ -8,130 +8,162 @@ import { rpcCall, verifyOnchainErc20Transfer } from "./evmRpc.mjs";
 
 const ONCHAIN_FRESHNESS_SECONDS = 1800; // 30 min window for direct X-ONCHAIN-TX proof
 
-function buildBazaarSchema(routeConfig) {
+function buildBazaarEntry(routeConfig) {
+  const draft = "https://json-schema.org/draft/2020-12/schema";
+  const makeGetSchema = (queryProps, requiredQuery = []) => ({
+    $schema: draft,
+    type: "object",
+    properties: {
+      input: {
+        type: "object",
+        properties: {
+          type: { type: "string", const: "http" },
+          method: { type: "string", enum: ["GET"] },
+          queryParams: {
+            type: "object",
+            properties: queryProps,
+            ...(requiredQuery.length ? { required: requiredQuery } : {}),
+          },
+        },
+        required: ["type", "method"],
+      },
+      output: { type: "object" },
+    },
+    required: ["input"],
+  });
+  const makePostSchema = (bodyProps, requiredBody = []) => ({
+    $schema: draft,
+    type: "object",
+    properties: {
+      input: {
+        type: "object",
+        properties: {
+          type: { type: "string", const: "http" },
+          method: { type: "string", enum: ["POST"] },
+          bodyType: { type: "string", enum: ["json"] },
+          body: {
+            type: "object",
+            properties: bodyProps,
+            ...(requiredBody.length ? { required: requiredBody } : {}),
+          },
+        },
+        required: ["type", "method", "bodyType", "body"],
+      },
+      output: { type: "object" },
+    },
+    required: ["input"],
+  });
+
   if (routeConfig.path === "/v1/evm/wallet-intel") {
     return {
-      input: {
-        type: "http",
-        method: "GET",
-        queryParams: { address: "0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4" },
+      info: {
+        input: { type: "http", method: "GET", queryParams: { address: "0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4" } },
+        output: { type: "object", example: { checkedAt: "2027-01-02T00:00:00.000Z", address: "0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4", summary: { chainsChecked: 4, chainsOk: 4, totalStableUsdApprox: 0 } } },
       },
-      output: {
-        type: "object",
-        example: {
-          checkedAt: "2026-12-29T00:00:00.000Z",
-          address: "0x5Bf0462170DC71b134a975510E41B230E5Cbb3F4",
-          summary: { chainsChecked: 4, chainsOk: 4, totalStableUsdApprox: 0 },
-        },
-      },
+      schema: makeGetSchema({ address: { type: "string", description: "0x-prefixed EVM wallet address" } }, ["address"]),
     };
   }
   if (routeConfig.path === "/v1/evm/contract-scan") {
     return {
-      input: {
-        type: "http",
-        method: "GET",
-        queryParams: { chain: "base", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
+      info: {
+        input: { type: "http", method: "GET", queryParams: { chain: "base", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" } },
+        output: { type: "object", example: { chain: "base", isContract: true, riskScore: 52, riskLevel: "medium", findings: [] } },
       },
-      output: {
-        type: "object",
-        example: {
-          chain: "base",
-          isContract: true,
-          riskScore: 52,
-          riskLevel: "medium",
-          findings: [],
+      schema: makeGetSchema({
+        chain: { type: "string", enum: ["bsc", "base", "polygon", "arbitrum"] },
+        address: { type: "string", description: "0x-prefixed contract address" },
+      }, ["address"]),
+    };
+  }
+  if (routeConfig.method === "GET" && routeConfig.path === "/v1/evm/eip712-audit") {
+    return {
+      info: {
+        input: { type: "http", method: "GET", queryParams: { sample: "permit" } },
+        output: { type: "object", example: { category: "erc2612_permit", primaryType: "Permit", riskScore: 81, verdict: "CRITICAL_DRAIN_RISK", findings: [] } },
+      },
+      schema: makeGetSchema({
+        sample: { type: "string", enum: ["permit"], description: "Optional synthetic sample" },
+        payload: { type: "string", description: "Base64url-encoded EIP-712 typed-data JSON" },
+      }),
+    };
+  }
+  if (routeConfig.method === "POST" && routeConfig.path === "/v1/evm/eip712-audit") {
+    return {
+      info: {
+        input: {
+          type: "http",
+          method: "POST",
+          bodyType: "json",
+          body: {
+            domain: { name: "USD Coin", version: "2", chainId: 8453, verifyingContract: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
+            primaryType: "Permit",
+            message: { spender: "0x0000000000000000000000000000000000000001", value: "1000000", deadline: "1900000000" },
+          },
         },
+        output: { type: "object", example: { category: "erc2612_permit", primaryType: "Permit", riskScore: 81, verdict: "CRITICAL_DRAIN_RISK", findings: [] } },
       },
+      schema: makePostSchema({
+        domain: { type: "object" },
+        primaryType: { type: "string" },
+        types: { type: "object" },
+        message: { type: "object" },
+      }, ["primaryType", "message"]),
     };
   }
   if (routeConfig.path === "/v1/security/domain-audit") {
     return {
-      input: {
-        type: "http",
-        method: "GET",
-        queryParams: { domain: "example.com" },
+      info: {
+        input: { type: "http", method: "GET", queryParams: { domain: "example.com" } },
+        output: { type: "object", example: { domain: "example.com", score: 76, grade: "C", dns: {}, tls: {}, http: {} } },
       },
-      output: {
-        type: "object",
-        example: { domain: "example.com", score: 76, grade: "C", dns: {}, tls: {}, http: {} },
-      },
+      schema: makeGetSchema({ domain: { type: "string", description: "Public domain name" } }, ["domain"]),
     };
   }
   if (routeConfig.path === "/v1/evm/gas-oracle") {
     return {
-      input: {
-        type: "http",
-        method: "GET",
-        queryParams: { chains: "bsc,base,polygon,arbitrum" },
+      info: {
+        input: { type: "http", method: "GET", queryParams: { chains: "bsc,base,polygon,arbitrum" } },
+        output: { type: "object", example: { checkedAt: "2027-01-02T00:00:00.000Z", chains: [], cheapestForErc20Transfer: { chain: "base", erc20TransferUsd: 0.0005, gasPriceGwei: 0.01 } } },
       },
-      output: {
-        type: "object",
-        example: {
-          checkedAt: "2026-12-29T00:00:00.000Z",
-          chains: [],
-          cheapestForErc20Transfer: { chain: "base", erc20TransferUsd: 0.0005, gasPriceGwei: 0.01 },
-        },
-      },
+      schema: makeGetSchema({ chains: { type: "string", description: "Comma-separated chains" } }),
     };
   }
   if (routeConfig.path === "/v1/evm/tx-intel") {
     return {
-      input: {
-        type: "http",
-        method: "GET",
-        queryParams: { chain: "base", tx: "0x0000000000000000000000000000000000000000000000000000000000000001" },
+      info: {
+        input: { type: "http", method: "GET", queryParams: { chain: "base", tx: "0x0000000000000000000000000000000000000000000000000000000000000001" } },
+        output: { type: "object", example: { chain: "base", found: true, status: "success", confirmations: 12, erc20Transfers: [], erc20Approvals: [] } },
       },
-      output: {
-        type: "object",
-        example: {
-          chain: "base",
-          found: true,
-          status: "success",
-          confirmations: 12,
-          erc20Transfers: [],
-          erc20Approvals: [],
-        },
-      },
+      schema: makeGetSchema({
+        chain: { type: "string", enum: ["bsc", "base", "polygon", "arbitrum"] },
+        tx: { type: "string", description: "0x-prefixed 64-hex transaction hash" },
+      }, ["tx"]),
     };
   }
   if (routeConfig.path === "/v1/web/seo-audit") {
     return {
-      input: {
-        type: "http",
-        method: "GET",
-        queryParams: { url: "https://example.com" },
+      info: {
+        input: { type: "http", method: "GET", queryParams: { url: "https://example.com" } },
+        output: { type: "object", example: { url: "https://example.com/", score: 65, grade: "D", recommendations: [] } },
       },
-      output: {
-        type: "object",
-        example: { url: "https://example.com/", score: 65, grade: "D", recommendations: [] },
-      },
+      schema: makeGetSchema({ url: { type: "string", description: "Public HTTP/HTTPS URL" } }, ["url"]),
     };
   }
   if (routeConfig.method === "GET" && routeConfig.path === "/v1/web/extract") {
     return {
-      input: {
-        type: "http",
-        method: "GET",
-        queryParams: { url: "https://example.com" },
+      info: {
+        input: { type: "http", method: "GET", queryParams: { url: "https://example.com" } },
+        output: { type: "object", example: { url: "https://example.com/", httpStatus: 200, metadata: {}, markdown: "# Example" } },
       },
-      output: {
-        type: "object",
-        example: { url: "https://example.com/", httpStatus: 200, metadata: {}, markdown: "# Example" },
-      },
+      schema: makeGetSchema({ url: { type: "string", description: "Public HTTP/HTTPS URL" } }, ["url"]),
     };
   }
   return {
-    input: {
-      type: "http",
-      method: "POST",
-      bodyType: "json",
-      body: { url: "https://example.com" },
+    info: {
+      input: { type: "http", method: "POST", bodyType: "json", body: { url: "https://example.com" } },
+      output: { type: "object", example: { url: "https://example.com/", httpStatus: 200, metadata: {}, markdown: "# Example" } },
     },
-    output: {
-      type: "object",
-      example: { url: "https://example.com/", httpStatus: 200, metadata: {}, markdown: "# Example" },
-    },
+    schema: makePostSchema({ url: { type: "string", description: "Public HTTP/HTTPS URL" } }, ["url"]),
   };
 }
 
@@ -157,6 +189,7 @@ export function buildPaymentRequirements({ routeConfig, resourceUrl, payTo }) {
 
   const bsc = CHAINS.bsc;
   const bscAmountRaw = decimalToRawBigInt(routeConfig.priceUsd, bsc.decimals).toString();
+  const bazaarEntry = buildBazaarEntry(routeConfig);
 
   return {
     x402Version: 2,
@@ -182,18 +215,8 @@ export function buildPaymentRequirements({ routeConfig, resourceUrl, payTo }) {
         note: "Binance-Peg USDT lacks EIP-3009; send BEP20 USDT to payTo and retry with X-ONCHAIN-CHAIN & X-ONCHAIN-TX headers.",
       },
       bazaar: {
-        discoverable: true,
-        category: resourceUrl.includes("/evm/")
-          ? "crypto-data"
-          : resourceUrl.includes("/security/")
-            ? "security"
-            : resourceUrl.includes("/seo-audit")
-              ? "seo"
-              : "web-extraction",
-        provider: "ChainPulse",
-        priceUsd: routeConfig.priceUsd,
-        method: routeConfig.method,
-        info: buildBazaarSchema(routeConfig),
+        info: bazaarEntry.info,
+        schema: bazaarEntry.schema,
       },
     },
   };
